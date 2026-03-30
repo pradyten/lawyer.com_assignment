@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(cd:*)",
+      "Read(//c/Users/Pradyumn K Tendulkar/Downloads/Github_Repos/**)",
+      "Bash(npx create-next-app@latest legalmatch-temp --typescript --tailwind --eslint --app --src=no --import-alias \"@/*\" --yes)"
+    ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true,
+    "vercel@claude-plugins-official": true,
+    "llm-application-dev@claude-code-workflows": true
+  }
+}
