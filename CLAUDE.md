@@ -4,7 +4,7 @@
 LegalMatch AI is a single-page Next.js app that uses 3 AI models in parallel (Claude, GPT-4o-mini, Gemini) to analyze a user's legal situation and match them with the right type of lawyer. Read `LEGALMATCH_PRODUCT_SPEC.md` for full product requirements.
 
 ## Tech Stack
-- Next.js 14+ (App Router), TypeScript (strict mode), Tailwind CSS, shadcn/ui
+- Next.js 14+ (App Router), TypeScript (strict mode), Tailwind CSS v4, shadcn/ui
 - Anthropic SDK (`@anthropic-ai/sdk`) for Claude
 - OpenAI SDK (`openai`) for GPT-4o-mini
 - Google Generative AI SDK (`@google/generative-ai`) for Gemini
@@ -38,6 +38,34 @@ lib/
   types.ts           - All shared TypeScript interfaces and types
 ```
 
+## Available Tools & Integrations
+
+### MCP Servers (configured in `.mcp.json`)
+- **shadcn MCP** — Use for adding/managing shadcn/ui components. Prefer this over manual `npx shadcn` CLI commands when available.
+- **Playwright MCP** — Use for ALL browser interaction, screenshots, and visual testing. Never use Puppeteer.
+- **Context7 MCP** — Use to fetch up-to-date documentation for any library (Next.js, Tailwind, Zod, Anthropic SDK, OpenAI SDK, Google AI SDK, etc.). Always prefer this over guessing API syntax — training data may be outdated.
+
+### Skills (invoke via `/skill-name`)
+- **`/find-docs`** — Fetch current documentation via Context7 for any library before writing code that depends on it. Use when unsure about SDK method signatures, config options, or version-specific behavior.
+- **`/claude-api`** — Use when writing or modifying code that imports `@anthropic-ai/sdk` (Agent 1 classifier). Provides Anthropic SDK-specific patterns and best practices.
+- **`/frontend-design`** — Use when building UI components to get distinctive, production-grade frontend code. Invoke for hero input, processing dashboard, result cards, and layout work. Avoids generic AI aesthetics.
+- **`/simplify`** — Run after completing a phase to review changed code for reuse, quality, and efficiency. Fix any issues found.
+- **`/vercel:setup`** — Set up Vercel CLI and link the project.
+- **`/vercel:deploy`** — Deploy the app to Vercel.
+- **`/vercel:logs`** — Check deployment logs if something goes wrong.
+
+### When to Use Which Tool
+| Task | Tool/Skill |
+|------|-----------|
+| Look up SDK method signatures | `/find-docs` or Context7 MCP |
+| Add a shadcn component | shadcn MCP server |
+| Write Anthropic SDK code | `/claude-api` skill |
+| Build UI components | `/frontend-design` skill |
+| Screenshot & visual testing | Playwright MCP tools |
+| Code quality review | `/simplify` skill |
+| Deploy to production | `/vercel:setup` then `/vercel:deploy` |
+| Debug failed deployment | `/vercel:logs` |
+
 ## Key Architecture Decisions
 
 ### Parallel Execution
@@ -50,7 +78,7 @@ lib/
 - Single POST endpoint: `/api/analyze`
 - Request body: `{ situation: string }`
 - Response includes results from each agent + ensemble metadata (processing time, which agents succeeded)
-- Use Server-Sent Events (SSE) or a simple polling approach for real-time agent status updates. Simpler approach: return all results at once after all agents complete, but update frontend optimistically with timing estimates.
+- Use Server-Sent Events (SSE) for real-time agent status updates — each agent fires an event as it completes
 
 ### AI Agent Contracts
 All agents receive the user's situation string and return structured JSON. Each agent module:
@@ -59,6 +87,8 @@ All agents receive the user's situation string and return structured JSON. Each 
 3. Parses the JSON response
 4. Returns typed result or throws on failure
 5. The orchestrator catches individual failures via allSettled
+
+**IMPORTANT:** Before modifying any agent code, use `/find-docs` to verify current SDK method signatures — these SDKs update frequently.
 
 ## Coding Standards
 
@@ -71,10 +101,11 @@ All agents receive the user's situation string and return structured JSON. Each 
 - All UI components are React Server Components by default; add `"use client"` only when needed (for interactivity)
 - The main `page.tsx` is a client component (manages form state, loading states, results)
 - Use shadcn/ui components where appropriate (Card, Button, Badge, Textarea, Skeleton)
+- Use the `/frontend-design` skill for building distinctive UI — this app must impress a recruiter
 - Do NOT over-abstract — this is a single-page app, keep it simple
 
 ### Styling
-- Tailwind CSS for all styling, no inline styles or CSS modules
+- Tailwind CSS v4 for all styling, no inline styles or CSS modules
 - Use CSS variables for the color theme (defined in globals.css)
 - Dark mode is the default — use Tailwind's dark: prefix where needed
 - Fonts: Import via `next/font/google` — serif heading font + sans-serif body font
@@ -154,7 +185,16 @@ Use the **Playwright MCP tools** for all screenshots and browser interaction. Do
 - Commit messages: conventional format (`feat:`, `fix:`, `style:`, `docs:`)
 
 ## Deployment
-- Push to GitHub, connect to Vercel
-- Set environment variables in Vercel dashboard
-- Verify the deployed URL works end-to-end
+- Use `/vercel:setup` to configure Vercel CLI and link the project
+- Use `/vercel:deploy` to deploy to production
+- Set environment variables in Vercel dashboard (or via `vercel env add`)
+- Use `/vercel:logs` to debug any deployment issues
+- Verify the deployed URL works end-to-end with Playwright MCP
 - Add deployed URL to README
+
+## Post-Implementation Quality Gates
+After each major phase, run:
+1. `npx tsc --noEmit` — Type check
+2. `npm run lint` — Lint check
+3. `/simplify` — Code quality review
+4. `npm run build` — Production build test (at least before deployment)
